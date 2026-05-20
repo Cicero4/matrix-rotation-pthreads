@@ -1,24 +1,16 @@
-/**
- * rotacionaMat.c
- *
- * Programa para rotacionar uma matriz N x N em 90 graus no sentido horario,
- * utilizando multiplas threads POSIX (pthreads).
- *
- * Disciplina: TT304 - Sistemas Operacionais
- * Prof. Andre Leon S. Gradvohl, Dr.
- *
- * Uso:
- *   ./rotacionaMat <N> <T> <ArquivoEntrada> <ArquivoSaida>
- *
- * Onde:
- *   N              - Dimensao da matriz (N x N)
- *   T              - Numero de threads de processamento
- *   ArquivoEntrada - Arquivo com a matriz original (formato: linha por linha)
- *   ArquivoSaida   - Arquivo de saida com a matriz rotacionada (extensao .rot)
- *
- * Regra de rotacao 90 graus horario:
- *   resultado[j][N-1-i] = original[i][j]
- *   Equivalente a: resultado[i][j] = original[N-1-j][i]
+/*
+  Uso:
+    ./rotacionaMat <N> <T> <ArquivoEntrada> <ArquivoSaida>
+ 
+  Onde:
+    N              - Dimensao da matriz (N x N)
+    T              - Numero de threads de processamento
+    ArquivoEntrada - Arquivo com a matriz original (formato: linha por linha)
+    ArquivoSaida   - Arquivo de saida com a matriz rotacionada (extensao .rot)
+ 
+  Regra de rotacao 90 graus horario:
+    resultado[j][N-1-i] = original[i][j]
+    Equivalente a: resultado[i][j] = original[N-1-j][i]
  */
 
 /* Necessario para clock_gettime e CLOCK_MONOTONIC com -std=c99 */
@@ -29,39 +21,31 @@
 #include <pthread.h>
 #include <time.h>
 
-/* =========================================================
- * Estruturas de dados
- * ========================================================= */
-
-/**
- * Argumentos passados para cada thread de rotacao.
- * Cada thread recebe o intervalo de linhas que deve processar
- * na matriz de saida (resultado).
+/*
+  Argumentos passados para cada thread de rotacao.
+  Cada thread recebe o intervalo de linhas que deve processar na matriz de saida (resultado).
  */
 typedef struct {
-    int  id;           /* Identificador do thread (0-based)        */
-    int  N;            /* Dimensao da matriz (N x N)               */
-    int  linhaInicio;  /* Primeira linha da matriz resultado a tratar (inclusivo) */
-    int  linhaFim;     /* Ultima linha da matriz resultado a tratar (exclusivo)   */
-    int **original;    /* Ponteiro para a matriz original           */
-    int **resultado;   /* Ponteiro para a matriz rotacionada        */
-    double tempo;      /* Tempo de execucao medido dentro do thread */
+    int  id;           // Identificador do thread (0-based)        
+    int  N;            // Dimensao da matriz (N x N)               
+    int  linhaInicio;  // Primeira linha da matriz resultado a tratar (inclusivo) 
+    int  linhaFim;     // Ultima linha da matriz resultado a tratar (exclusivo)   
+    int **original;    // Ponteiro para a matriz original           
+    int **resultado;   // Ponteiro para a matriz rotacionada        
+    double tempo;      // Tempo de execucao medido dentro do thread 
 } ArgThread;
 
-/* =========================================================
- * Funcoes auxiliares
- * ========================================================= */
 
-/**
- * Aloca uma matriz N x N de inteiros em uma unica etapa de alocacao,
- * conforme exigido pelo professor.
- *
- * A estrategia utilizada aloca primeiro um bloco contiguo de N*N inteiros
- * e depois cria um vetor de N ponteiros apontando para cada linha desse bloco.
- * Isso garante que toda a memoria seja alocada em um unico malloc principal.
- *
- * @param N Dimensao da matriz
- * @return  Ponteiro para matriz alocada, ou NULL em caso de erro
+/*
+  Aloca uma matriz N x N de inteiros em uma unica etapa de alocacao,
+  conforme exigido pelo professor.
+ 
+  A estrategia utilizada aloca primeiro um bloco contiguo de N*N inteiros
+  e depois cria um vetor de N ponteiros apontando para cada linha desse bloco.
+  Isso garante que toda a memoria seja alocada em um unico malloc principal.
+ 
+  @param N Dimensao da matriz
+  @return  Ponteiro para matriz alocada, ou NULL em caso de erro
  */
 int **alocaMatriz(int N) {
     int i;
@@ -80,13 +64,13 @@ int **alocaMatriz(int N) {
     return mat;
 }
 
-/**
- * Le a matriz de um arquivo texto no formato linha por coluna.
- *
- * @param nomeArquivo Caminho do arquivo de entrada
- * @param mat         Matriz ja alocada onde os valores serao armazenados
- * @param N           Dimensao da matriz
- * @return 0 em sucesso, -1 em erro
+/*
+  Le a matriz de um arquivo texto no formato linha por coluna.
+ 
+  @param nomeArquivo Caminho do arquivo de entrada
+  @param mat         Matriz ja alocada onde os valores serao armazenados
+  @param N           Dimensao da matriz
+  @return 0 em sucesso, -1 em erro
  */
 int leMatriz(const char *nomeArquivo, int **mat, int N) {
     int i, j;
@@ -109,13 +93,13 @@ int leMatriz(const char *nomeArquivo, int **mat, int N) {
     return 0;
 }
 
-/**
- * Grava a matriz rotacionada em um arquivo texto no formato linha por coluna.
- *
- * @param nomeArquivo Caminho do arquivo de saida
- * @param mat         Matriz rotacionada
- * @param N           Dimensao da matriz
- * @return 0 em sucesso, -1 em erro
+/*
+  Grava a matriz rotacionada em um arquivo texto no formato linha por coluna.
+ 
+  @param nomeArquivo Caminho do arquivo de saida
+  @param mat         Matriz rotacionada
+  @param N           Dimensao da matriz
+  @return 0 em sucesso, -1 em erro
  */
 int gravaMatriz(const char *nomeArquivo, int **mat, int N) {
     int i, j;
@@ -135,12 +119,12 @@ int gravaMatriz(const char *nomeArquivo, int **mat, int N) {
     return 0;
 }
 
-/**
- * Calcula a diferenca de tempo entre dois timespec em segundos.
- *
- * @param inicio Instante inicial
- * @param fim    Instante final
- * @return Diferenca em segundos (double)
+/*
+  Calcula a diferenca de tempo entre dois timespec em segundos.
+ 
+  @param inicio Instante inicial
+  @param fim    Instante final
+  @return Diferenca em segundos (double)
  */
 double diffTempo(struct timespec inicio, struct timespec fim) {
     double seg = (double)(fim.tv_sec  - inicio.tv_sec);
@@ -148,22 +132,21 @@ double diffTempo(struct timespec inicio, struct timespec fim) {
     return seg;
 }
 
-/* =========================================================
- * Funcao executada por cada thread
- * ========================================================= */
+//Funcao executada por cada thread
 
-/**
- * Funcao principal de cada thread de rotacao.
- *
- * Cada thread e responsavel por preencher um subconjunto de linhas
- * da matriz resultado. A regra de rotacao 90 graus horario e:
- *
- *   resultado[i][j] = original[N-1-j][i]
- *
- * O thread mede seu proprio tempo de execucao internamente.
- *
- * @param arg Ponteiro para ArgThread com os parametros do thread
- * @return NULL
+
+/*
+  Funcao principal de cada thread de rotacao.
+ 
+  Cada thread e responsavel por preencher um subconjunto de linhas
+  da matriz resultado. A regra de rotacao 90 graus horario e:
+ 
+    resultado[i][j] = original[N-1-j][i]
+ 
+   O thread mede seu proprio tempo de execucao internamente.
+ 
+  @param arg Ponteiro para ArgThread com os parametros do thread
+  @return NULL
  */
 void *rotacionaFatia(void *arg) {
     int i, j;
@@ -188,9 +171,7 @@ void *rotacionaFatia(void *arg) {
     return NULL;
 }
 
-/* =========================================================
- * Funcao principal
- * ========================================================= */
+// Função Principal
 
 int main(int argc, char *argv[]) {
     int N, T, i;
@@ -202,7 +183,7 @@ int main(int argc, char *argv[]) {
     struct timespec inicioTotal, fimTotal;
     double tempoTotal;
 
-    /* --- Verificacao dos argumentos de linha de comando --- */
+    // Verificacao dos argumentos de linha de comando 
     if (argc != 5) {
         fprintf(stderr, "Uso: %s <N> <T> <ArquivoEntrada> <ArquivoSaida>\n", argv[0]);
         fprintf(stderr, "  N              - Dimensao da matriz N x N\n");
@@ -225,13 +206,13 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Erro: T deve ser um inteiro positivo.\n");
         return EXIT_FAILURE;
     }
-    /* Garante que T nao seja maior que N (cada linha precisa de pelo menos 1 thread) */
+    // Garante que T nao seja maior que N (cada linha precisa de pelo menos 1 thread) 
     if (T > N) {
         fprintf(stderr, "Aviso: T (%d) maior que N (%d). Ajustando T = N.\n", T, N);
         T = N;
     }
 
-    /* --- Alocacao das matrizes (unica etapa, conforme requisito) --- */
+    // Alocacao das matrizes (unica etapa, conforme requisito) 
     matOriginal = alocaMatriz(N);
     if (matOriginal == NULL) return EXIT_FAILURE;
 
@@ -241,14 +222,14 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    /* --- Leitura do arquivo de entrada (tempo de I/O nao e contabilizado) --- */
+    // Leitura do arquivo de entrada (tempo de I/O nao e contabilizado) 
     if (leMatriz(nomeEntrada, matOriginal, N) != 0) {
         free(matOriginal);
         free(matResultado);
         return EXIT_FAILURE;
     }
 
-    /* --- Alocacao dos vetores de threads e argumentos --- */
+    // Alocacao dos vetores de threads e argumentos 
     threads = (pthread_t *) malloc(T * sizeof(pthread_t));
     args    = (ArgThread *) malloc(T * sizeof(ArgThread));
     if (threads == NULL || args == NULL) {
@@ -260,16 +241,16 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    /* --- Distribuicao das linhas entre os threads ---
-     * As N linhas da matriz resultado sao divididas igualmente entre T threads.
-     * Se N nao for divisivel por T, as linhas restantes sao distribuidas
-     * uma a uma nos primeiros (N % T) threads.
+    /* Distribuicao das linhas entre os threads 
+       As N linhas da matriz resultado sao divididas igualmente entre T threads.
+      Se N nao for divisivel por T, as linhas restantes sao distribuidas
+      uma a uma nos primeiros (N % T) threads.
      */
     int linhasPorThread = N / T;
     int resto           = N % T;
     int linhaAtual      = 0;
 
-    /* --- Marca o inicio do tempo total (antes de criar os threads) --- */
+    // Marca o inicio do tempo total (antes de criar os threads) 
     clock_gettime(CLOCK_MONOTONIC, &inicioTotal);
 
     for (i = 0; i < T; i++) {
@@ -293,22 +274,22 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    /* --- Aguarda todos os threads terminarem --- */
+    // Aguarda todos os threads terminarem 
     for (i = 0; i < T; i++) {
         pthread_join(threads[i], NULL);
     }
 
-    /* --- Marca o fim do tempo total (apos todos os threads finalizarem) --- */
+    // Marca o fim do tempo total (apos todos os threads finalizarem)
     clock_gettime(CLOCK_MONOTONIC, &fimTotal);
     tempoTotal = diffTempo(inicioTotal, fimTotal);
 
-    /* --- Exibe os tempos de execucao de cada thread e o tempo total --- */
+    // Exibe os tempos de execucao de cada thread e o tempo total 
     for (i = 0; i < T; i++) {
         printf("Tempo de execucao do Thread %d: %.3f segundos.\n", i, args[i].tempo);
     }
     printf("Tempo total de execucao: %.3f segundos.\n", tempoTotal);
 
-    /* --- Gravacao do arquivo de saida (tempo de I/O nao e contabilizado) --- */
+    // Gravacao do arquivo de saida (tempo de I/O nao e contabilizado) 
     if (gravaMatriz(nomeSaida, matResultado, N) != 0) {
         free(threads);
         free(args);
@@ -317,10 +298,10 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    /* --- Liberacao de memoria --- */
+    // Liberacao de memoria 
     free(threads);
     free(args);
-    free(matOriginal);   /* Libera o bloco unico alocado por alocaMatriz */
+    free(matOriginal);   // Libera o bloco unico alocado por alocaMatriz 
     free(matResultado);
 
     return EXIT_SUCCESS;
